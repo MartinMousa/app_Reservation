@@ -1,5 +1,7 @@
-import { type Child, type InsertChild, type Servant, type InsertServant } from "@shared/schema";
+import { type Child, type InsertChild, type Servant, type InsertServant, children, servants } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   getAllChildren(): Promise<Child[]>;
@@ -34,7 +36,12 @@ export class MemStorage implements IStorage {
 
   async createChild(insertChild: InsertChild): Promise<Child> {
     const id = randomUUID();
-    const child: Child = { ...insertChild, id };
+    const child: Child = { 
+      ...insertChild, 
+      id,
+      parentName: insertChild.parentName ?? null,
+      parentPayment: insertChild.parentPayment ?? null,
+    };
     this.children.set(id, child);
     return child;
   }
@@ -44,7 +51,12 @@ export class MemStorage implements IStorage {
     if (!existing) {
       return undefined;
     }
-    const updated: Child = { ...insertChild, id };
+    const updated: Child = { 
+      ...insertChild, 
+      id,
+      parentName: insertChild.parentName ?? null,
+      parentPayment: insertChild.parentPayment ?? null,
+    };
     this.children.set(id, updated);
     return updated;
   }
@@ -83,4 +95,64 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export class DatabaseStorage implements IStorage {
+  async getAllChildren(): Promise<Child[]> {
+    return await db.select().from(children);
+  }
+
+  async getChild(id: string): Promise<Child | undefined> {
+    const result = await db.select().from(children).where(eq(children.id, id));
+    return result[0];
+  }
+
+  async createChild(insertChild: InsertChild): Promise<Child> {
+    const result = await db.insert(children).values(insertChild).returning();
+    return result[0];
+  }
+
+  async updateChild(id: string, insertChild: InsertChild): Promise<Child | undefined> {
+    const result = await db
+      .update(children)
+      .set(insertChild)
+      .where(eq(children.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteChild(id: string): Promise<boolean> {
+    const result = await db.delete(children).where(eq(children.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getAllServants(): Promise<Servant[]> {
+    return await db.select().from(servants);
+  }
+
+  async getServant(id: string): Promise<Servant | undefined> {
+    const result = await db.select().from(servants).where(eq(servants.id, id));
+    return result[0];
+  }
+
+  async createServant(insertServant: InsertServant): Promise<Servant> {
+    const result = await db.insert(servants).values(insertServant).returning();
+    return result[0];
+  }
+
+  async updateServant(id: string, insertServant: InsertServant): Promise<Servant | undefined> {
+    const result = await db
+      .update(servants)
+      .set(insertServant)
+      .where(eq(servants.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteServant(id: string): Promise<boolean> {
+    const result = await db.delete(servants).where(eq(servants.id, id)).returning();
+    return result.length > 0;
+  }
+}
+
+export const storage = process.env.DATABASE_URL 
+  ? new DatabaseStorage() 
+  : new MemStorage();
