@@ -13,13 +13,13 @@ export function Toaster() {
 
   return (
     <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, ...props }) {
+      {toasts.map(function ({ id, title, description, action, testId, ...props }) {
         return (
-          <Toast key={id} {...props}>
+          <Toast key={id} {...props} data-testid={testId || `toast-${id}`}>
             <div className="grid gap-1">
-              {title && <ToastTitle>{title}</ToastTitle>}
+              {title && <ToastTitle data-testid={testId ? `${testId}-title` : `toast-title-${id}`}>{title}</ToastTitle>}
               {description && (
-                <ToastDescription>{description}</ToastDescription>
+                <ToastDescription data-testid={testId ? `${testId}-description` : `toast-description-${id}`}>{description}</ToastDescription>
               )}
             </div>
             {action}
