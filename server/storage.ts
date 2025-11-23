@@ -96,12 +96,6 @@ export class MemStorage implements IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  constructor() {
-    if (!db) {
-      throw new Error("Database connection not initialized. DATABASE_URL is required.");
-    }
-  }
-
   async getAllChildren(): Promise<Child[]> {
     if (!db) throw new Error("Database not initialized");
     return await db.select().from(children);
@@ -169,6 +163,16 @@ export class DatabaseStorage implements IStorage {
   }
 }
 
-export const storage = process.env.DATABASE_URL 
-  ? new DatabaseStorage() 
-  : new MemStorage();
+function createStorage(): IStorage {
+  if (process.env.DATABASE_URL) {
+    try {
+      return new DatabaseStorage();
+    } catch (error) {
+      console.warn("Failed to initialize database storage, falling back to MemStorage:", error);
+      return new MemStorage();
+    }
+  }
+  return new MemStorage();
+}
+
+export const storage = createStorage();
