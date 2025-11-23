@@ -96,21 +96,31 @@ export class MemStorage implements IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  constructor() {
+    if (!db) {
+      throw new Error("Database connection not initialized. DATABASE_URL is required.");
+    }
+  }
+
   async getAllChildren(): Promise<Child[]> {
+    if (!db) throw new Error("Database not initialized");
     return await db.select().from(children);
   }
 
   async getChild(id: string): Promise<Child | undefined> {
+    if (!db) throw new Error("Database not initialized");
     const result = await db.select().from(children).where(eq(children.id, id));
     return result[0];
   }
 
   async createChild(insertChild: InsertChild): Promise<Child> {
+    if (!db) throw new Error("Database not initialized");
     const result = await db.insert(children).values(insertChild).returning();
     return result[0];
   }
 
   async updateChild(id: string, insertChild: InsertChild): Promise<Child | undefined> {
+    if (!db) throw new Error("Database not initialized");
     const result = await db
       .update(children)
       .set(insertChild)
@@ -120,25 +130,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteChild(id: string): Promise<boolean> {
+    if (!db) throw new Error("Database not initialized");
     const result = await db.delete(children).where(eq(children.id, id)).returning();
     return result.length > 0;
   }
 
   async getAllServants(): Promise<Servant[]> {
+    if (!db) throw new Error("Database not initialized");
     return await db.select().from(servants);
   }
 
   async getServant(id: string): Promise<Servant | undefined> {
+    if (!db) throw new Error("Database not initialized");
     const result = await db.select().from(servants).where(eq(servants.id, id));
     return result[0];
   }
 
   async createServant(insertServant: InsertServant): Promise<Servant> {
+    if (!db) throw new Error("Database not initialized");
     const result = await db.insert(servants).values(insertServant).returning();
     return result[0];
   }
 
   async updateServant(id: string, insertServant: InsertServant): Promise<Servant | undefined> {
+    if (!db) throw new Error("Database not initialized");
     const result = await db
       .update(servants)
       .set(insertServant)
@@ -148,6 +163,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteServant(id: string): Promise<boolean> {
+    if (!db) throw new Error("Database not initialized");
     const result = await db.delete(servants).where(eq(servants.id, id)).returning();
     return result.length > 0;
   }
